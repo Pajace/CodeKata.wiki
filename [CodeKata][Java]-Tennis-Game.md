@@ -15,12 +15,12 @@ public class TennisGame {
 
 
     public String getScore() {
-        if (hasWinner() || hasAdvantage())
-            return getHigherScorePlayerName() + (hasWinner() ? " Win" : " Advantage");
 
-        if (isSameScore()) {
+        if (isSameScore())
             return isReadyToWin() ? "Deuce" : getScoreName(player1Score) + " All";
-        }
+
+        if (isReadyToWin())
+            return getHigherScorePlayerName() + (hasWinner() ? " Win" : " Advantage");
 
         return getScoreName(player1Score) + " " + getScoreName(player2Score);
     }
@@ -36,11 +36,7 @@ public class TennisGame {
     private String getHigherScorePlayerName() {
         return player1Score > player2Score ? player1Name : player2Name;
     }
-
-    private boolean hasAdvantage() {
-        return isReadyToWin() && Math.abs(player1Score - player2Score) == 1;
-    }
-
+    
     private boolean hasWinner() {
         return isReadyToWin() && Math.abs(player1Score - player2Score) >= 2;
     }
@@ -68,7 +64,6 @@ public class TennisGame {
         player2Score += 1;
     }
 }
-
 ```
 
 ## Test Case
