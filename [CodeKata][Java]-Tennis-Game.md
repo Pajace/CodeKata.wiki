@@ -1,4 +1,4 @@
-##Production Code
+# #Production Code
 
 ```java
 public class TennisGame {
@@ -16,11 +16,12 @@ public class TennisGame {
 
     public String getScore() {
 
-        if (isSameScore())
-            return isReadyToWin() ? "Deuce" : getScoreName(player1Score) + " All";
-
-        if (isReadyToWin())
+        if (hasAdvantage() || hasWinner())
             return getHigherScorePlayerName() + (hasWinner() ? " Win" : " Advantage");
+
+        if (isSameScore()) {
+            return isReadyToWin() ? "Deuce" : getScoreName(player1Score) + " All";
+        }
 
         return getScoreName(player1Score) + " " + getScoreName(player2Score);
     }
@@ -36,9 +37,13 @@ public class TennisGame {
     private String getHigherScorePlayerName() {
         return player1Score > player2Score ? player1Name : player2Name;
     }
-    
+
+    private boolean hasAdvantage() {
+        return player1Score >= 3 && player2Score >= 3 && Math.abs(player1Score - player2Score) == 1;
+    }
+
     private boolean hasWinner() {
-        return isReadyToWin() && Math.abs(player1Score - player2Score) >= 2;
+        return (player1Score >= 4 || player2Score >= 4) && Math.abs(player1Score - player2Score) >= 2;
     }
 
     private String getScoreName(int score) {
@@ -64,6 +69,7 @@ public class TennisGame {
         player2Score += 1;
     }
 }
+
 ```
 
 ## Test Case
@@ -188,6 +194,12 @@ public class TennisGameTest {
         scoreShouldBe(player1Name + " Advantage");
     }
 
+    @Test
+    public void testPlyer1Win() {
+        createScore(4, 0);
+        scoreShouldBe(player1Name + " Win");
+    }
+
     private void createScore(int player1Score, int player2Score) {
         player1WinScore(player1Score);
         player2WinScore(player2Score);
@@ -206,5 +218,4 @@ public class TennisGameTest {
         }
     }
 }
-
 ```
