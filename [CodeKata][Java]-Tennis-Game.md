@@ -1,72 +1,87 @@
 # #Production Code
 
 ```java
+import java.util.HashMap;
+import java.util.Map;
+
 public class TennisGame {
 
     private final String player1Name;
     private final String player2Name;
-    private int player1Score;
-    private int player2Score;
+    private int player1ScoredTimes;
+    private int player2ScoredTimes;
 
-    public TennisGame(String player1Name, String player2Name) {
-        this.player1Name = player1Name;
-        this.player2Name = player2Name;
+    public TennisGame(String firstPlayer, String secondPlayer) {
+        this.player1Name = firstPlayer;
+        this.player2Name = secondPlayer;
     }
-
 
     public String getScore() {
+        if (isScoreDifference())
+            return isReadyToWin() ? AdvantageState() : getNormalScore();
 
-        if (hasAdvantage() || hasWinner())
-            return getHigherScorePlayerName() + (hasWinner() ? " Win" : " Advantage");
-
-        if (isSameScore()) {
-            return isReadyToWin() ? "Deuce" : getScoreName(player1Score) + " All";
-        }
-
-        return getScoreName(player1Score) + " " + getScoreName(player2Score);
+        return isDeuce() ? getDeuceScore() : getSameScore();
     }
 
-    private boolean isSameScore() {
-        return player1Score == player2Score;
+    private String getSameScore() {
+        return getScoreName(player1ScoredTimes) + " All";
     }
 
-    private boolean isReadyToWin() {
-        return player1Score >= 3 && player2Score >= 3;
+    private boolean isDeuce() {
+        return player1ScoredTimes >= 3;
     }
 
-    private String getHigherScorePlayerName() {
-        return player1Score > player2Score ? player1Name : player2Name;
+    private String getNormalScore() {
+        return getScoreName(player1ScoredTimes) + " " + getScoreName(player2ScoredTimes);
     }
 
-    private boolean hasAdvantage() {
-        return player1Score >= 3 && player2Score >= 3 && Math.abs(player1Score - player2Score) == 1;
+    private String AdvantageState() {
+        return getAdvantagePlayer() + (hasWinner() ? " Win" : " Advantage");
+    }
+
+    private boolean isScoreDifference() {
+        return player1ScoredTimes != player2ScoredTimes;
+    }
+
+    private String getDeuceScore() {
+        return "Deuce";
     }
 
     private boolean hasWinner() {
-        return (player1Score >= 4 || player2Score >= 4) && Math.abs(player1Score - player2Score) >= 2;
+        return Math.abs(player1ScoredTimes - player2ScoredTimes) >= 2;
+    }
+
+    private boolean isReadyToWin() {
+        return player1ScoredTimes > 3 || player2ScoredTimes > 3;
+    }
+
+    private String getAdvantagePlayer() {
+        return player1ScoredTimes > player2ScoredTimes ? player1Name : player2Name;
     }
 
     private String getScoreName(int score) {
-        switch (score) {
-            case 0:
-                return "Love";
-            case 1:
-                return "Fifteen";
-            case 2:
-                return "Thirty";
-            case 3:
-                return "Forty";
-            default:
-                throw new IllegalArgumentException(String.valueOf(score));
-        }
+        Map<Integer, String> scoreTable = new HashMap<>();
+        scoreTable.put(0, "Love");
+        scoreTable.put(1, "Fifteen");
+        scoreTable.put(2, "Thirty");
+        scoreTable.put(3, "Forty");
+        return scoreTable.get(score);
     }
 
-    public void player1WinTheBall() {
-        player1Score += 1;
+    public void player1Scored() {
+        player1ScoredTimes += 1;
     }
 
-    public void player2WinTheBall() {
-        player2Score += 1;
+    public void player2Scored() {
+        player2ScoredTimes += 1;
+    }
+
+    public String getPlayer1Name() {
+        return player1Name;
+    }
+
+    public String getPlayer2Name() {
+        return player2Name;
     }
 }
 
@@ -82,140 +97,137 @@ import static com.google.common.truth.Truth.assertThat;
 
 public class TennisGameTest {
 
-    final private String player1Name = "Pajace";
-    final private String player2Name = "Podrida";
     private TennisGame tennisGame;
-
-    private void scoreShouldBe(String expected) {
-        String actualScore = tennisGame.getScore();
-        assertThat(actualScore).isEqualTo(expected);
-    }
 
     @Before
     public void setUp() throws Exception {
-        tennisGame = new TennisGame(player1Name, player2Name);
+        tennisGame = new TennisGame("Pajace", "Tom");
     }
 
     @Test
-    public void testLoveAll() {
+    public void newGameScoreShouldBeLoveAll() {
         String expected = "Love All";
-        scoreShouldBe(expected);
+        assertScoreShouldBe(expected);
     }
 
     @Test
     public void testFifteenLove() {
-        String expectedScore = "Fifteen Love";
-        player1WinScore(1);
-        scoreShouldBe(expectedScore);
+        String expected = "Fifteen Love";
+
+        player1ScoreTimes(1);
+        assertScoreShouldBe(expected);
     }
 
+    private void assertScoreShouldBe(String expected) {
+        String actual = tennisGame.getScore();
+        assertThat(actual).isEqualTo(expected);
+    }
 
     @Test
     public void testThirtyLove() {
-        player1WinScore(2);
-        scoreShouldBe("Thirty Love");
+        String expected = "Thirty Love";
+
+        player1ScoreTimes(2);
+        assertScoreShouldBe(expected);
     }
 
     @Test
     public void testFortyLove() {
-        player1WinScore(3);
-        scoreShouldBe("Forty Love");
+        String expected = "Forty Love";
+
+        player1ScoreTimes(3);
+        assertScoreShouldBe(expected);
     }
 
     @Test
     public void testLoveFifteen() {
-        player2WinScore(1);
-        scoreShouldBe("Love Fifteen");
+        player2ScoreTimes(1);
+        assertScoreShouldBe("Love Fifteen");
     }
 
     @Test
     public void testLoveThirty() {
-        player2WinScore(2);
-        scoreShouldBe("Love Thirty");
+        player2ScoreTimes(2);
+        assertScoreShouldBe("Love Thirty");
     }
 
     @Test
     public void testLoveForty() {
-        player2WinScore(3);
-        scoreShouldBe("Love Forty");
+        player2ScoreTimes(3);
+        assertScoreShouldBe("Love Forty");
     }
 
     @Test
     public void testFifteenAll() {
-        createScore(1, 1);
-        scoreShouldBe("Fifteen All");
+        givenTennisGameScore(1, 1);
+        assertScoreShouldBe("Fifteen All");
     }
 
     @Test
     public void testThirtyAll() {
-        createScore(2, 2);
-        scoreShouldBe("Thirty All");
+        givenTennisGameScore(2, 2);
+        assertScoreShouldBe("Thirty All");
     }
 
     @Test
-    public void test33Deuce() {
-        createScore(3, 3);
-        scoreShouldBe("Deuce");
+    public void TestDeuce() {
+        givenTennisGameScore(3, 3);
+        assertScoreShouldBe("Deuce");
     }
 
     @Test
-    public void test44Deuce() {
-        createScore(4, 4);
-        scoreShouldBe("Deuce");
+    public void testDeuceWhen4_4() {
+        givenTennisGameScore(4, 4);
+        assertScoreShouldBe("Deuce");
     }
 
     @Test
-    public void testFirstPlayer_PajaceWin() {
-        createScore(5, 3);
-        scoreShouldBe(player1Name + " Win");
+    public void testFirstPlayerAdvantage() {
+        givenTennisGameScore(4, 3);
+        assertScoreShouldBe(tennisGame.getPlayer1Name() + " Advantage");
+    }
+
+    @Test
+    public void testSecondPlayerAdvantage() {
+        givenTennisGameScore(3, 4);
+        assertScoreShouldBe(tennisGame.getPlayer2Name() + " Advantage");
+    }
+
+    @Test
+    public void testFirstPlayerWin() {
+        givenTennisGameScore(5, 3);
+        assertScoreShouldBe(tennisGame.getPlayer1Name() + " Win");
     }
 
     @Test
     public void testSecondPlayerWin() {
-        createScore(3, 5);
-        scoreShouldBe(player2Name + " Win");
+        givenTennisGameScore(3, 5);
+        assertScoreShouldBe(tennisGame.getPlayer2Name() + " Win");
     }
 
     @Test
-    public void testPlayer1Advantage() {
-        createScore(4, 3);
-        scoreShouldBe(player1Name + " Advantage");
+    public void player1Win() {
+        givenTennisGameScore(4, 0);
+        assertScoreShouldBe(tennisGame.getPlayer1Name() + " Win");
     }
 
-    @Test
-    public void testPlayer2Advantage() {
-        createScore(3, 4);
-        scoreShouldBe(player2Name + " Advantage");
+    private void givenTennisGameScore(int player1Score, int player2Score) {
+        player1ScoreTimes(player1Score);
+        player2ScoreTimes(player2Score);
     }
 
-    @Test
-    public void testPlayer1Advantage2() {
-        createScore(8, 7);
-        scoreShouldBe(player1Name + " Advantage");
-    }
-
-    @Test
-    public void testPlyer1Win() {
-        createScore(4, 0);
-        scoreShouldBe(player1Name + " Win");
-    }
-
-    private void createScore(int player1Score, int player2Score) {
-        player1WinScore(player1Score);
-        player2WinScore(player2Score);
-    }
-
-
-    private void player2WinScore(int score) {
-        for (int i = 0; i < score; i++) {
-            tennisGame.player2WinTheBall();
+    private void player2ScoreTimes(int times) {
+        for (int i = 0; i < times; i++) {
+            tennisGame.player2Scored();
         }
     }
 
-    private void player1WinScore(double score) {
-        for (int i = 0; i < score; i++) {
-            tennisGame.player1WinTheBall();
+    private void player1ScoreTimes(int times) {
+        for (int i = 0; i < times; i++) {
+            tennisGame.player1Scored();
         }
     }
+
 }
+
 ```
