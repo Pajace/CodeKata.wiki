@@ -1,4 +1,4 @@
-# #Production Code
+# Production Code
 
 ```java
 import java.util.HashMap;
